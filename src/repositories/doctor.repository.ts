@@ -59,3 +59,20 @@ export const createDoctorRecord = async (
         client.release();
     }
 };
+export const getAllDoctors = async () => {
+    const result = await pool.query(
+        `SELECT 
+            d.id,
+            u.name,
+            u.email,
+            d.specialization,
+            d.license_number,
+            d.consultation_fee,
+            d.experience_years,
+            d.bio
+        FROM doctors d
+        JOIN users u ON d.user_id = u.id
+        ORDER BY u.name ASC`
+    );
+    return result.rows;
+};

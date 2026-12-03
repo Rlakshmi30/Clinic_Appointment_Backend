@@ -1,5 +1,5 @@
 import bcrypt from "bcrypt";
-import { createDoctorRecord } from "../repositories/doctor.repository" ;
+import { createDoctorRecord, getAllDoctors } from "../repositories/doctor.repository" ;
 import { CreateDoctorInput } from "../validators/doctor.validators";
 export const createDoctorServices = async (
     data: CreateDoctorInput
@@ -18,3 +18,7 @@ export const createDoctorServices = async (
     });
     return doctor;
 };
+export const getAllDoctorsServices = async () => {
+    const doctors = await getAllDoctors();
+    return doctors;
+};     

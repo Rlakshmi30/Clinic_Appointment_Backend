@@ -1,5 +1,5 @@
 import { Request, Response, NextFunction } from "express";
-import { createDoctorServices } from "../services/doctor.service";
+import { createDoctorServices, getAllDoctorsServices } from "../services/doctor.service";
 
 export const createDoctorController = async (
     req: Request,
@@ -18,3 +18,19 @@ export const createDoctorController = async (
         next(error);
     }
 };
+export const getAllDoctorsController = async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+) => {
+    try{
+        const doctors = await getAllDoctorsServices();
+        res.status(200).json({
+            success: true,
+            message: "Doctors fetched successfully",
+            data: doctors,
+        });
+    } catch (error) {
+        next(error);
+    }
+}
