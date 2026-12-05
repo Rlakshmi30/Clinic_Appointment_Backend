@@ -15,3 +15,9 @@ export const createAppointmentSchema = z.object({
 export type CreateAppointmentInput = z.infer< 
 typeof createAppointmentSchema
 >;
+export const  appointmentIdSchema = z.string().uuid();
+export const appointmentStatusSchema = z.enum([
+    "confimed",
+    "cancelled",
+    "Completed"
+]);

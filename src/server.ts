@@ -6,6 +6,7 @@ import authRoutes from "./routes/auth.routes";
 import { checkDatabaseConnection } from "./config/database";
 import apiRoutes from "./routes";
 import { errorMiddleware } from "./middleware/error.middleware";
+import router from "./routes/index";
 
 const app = express();
 const port = Number(process.env.PORT || 8000);
@@ -15,6 +16,7 @@ app.use(cookieParser());
 
 app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1", apiRoutes);
+app.use("/api/v1", router);
 
 app.get("/health", async (_req, res, next) => {
   try {
