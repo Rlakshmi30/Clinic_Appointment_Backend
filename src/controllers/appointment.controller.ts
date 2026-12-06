@@ -152,13 +152,26 @@ export const updateAppointmentStatusController = async (
             req.body?.status
         );
 
-        if (!id.success || !status.success) {
-            throw new AppError(
-                "Invalid appointment ID or status",
-                400,
-                "VALIDATION_ERROR"
-            );
-        }
+        if (!id.success) {
+    console.error("ID ERROR:", id.error.issues);
+
+    throw new AppError(
+        "Invalid appointment ID",
+        400,
+        "VALIDATION_ERROR"
+    );
+}
+
+if (!status.success) {
+    console.error("STATUS ERROR:", status.error.issues);
+    console.log("Received body:", req.body);
+
+    throw new AppError(
+        "Invalid appointment status",
+        400,
+        "VALIDATION_ERROR"
+    );
+}
 
         if (
             req.user.role === "patient" &&

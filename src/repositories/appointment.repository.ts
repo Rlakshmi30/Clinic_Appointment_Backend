@@ -2,6 +2,8 @@ import { pool } from "../config/database";
 import { AppError } from "../utils/app-error";
 
 export const appointmentRepository = {
+
+    // 1. Create Appointment
     async create(
         userId: string,
         doctorId: string,
@@ -9,7 +11,6 @@ export const appointmentRepository = {
         time: string,
         reason: string
     ) {
-   
         const client = await pool.connect();
 
         try {
@@ -33,7 +34,8 @@ export const appointmentRepository = {
 
             const doctorResult = await client.query(
                 `SELECT id FROM doctors
-                 WHERE id = $1 AND is_active = TRUE
+                 WHERE id = $1
+                 AND is_active = TRUE
                  FOR UPDATE`,
                 [doctorId]
             );
@@ -77,6 +79,7 @@ export const appointmentRepository = {
             );
 
             await client.query("COMMIT");
+
             return result.rows[0];
 
         } catch (error) {
@@ -86,69 +89,113 @@ export const appointmentRepository = {
             client.release();
         }
     },
-     async getAll(userId: string, role: string){
+
+    // 2. Get All Appointments
+    async getAll(userId: string, role: string) {
+
         const result = await pool.query(
-                `SELECT a.*,
-                    pu.name AS patient_name,
-                    du.name AS doctor_name,
-                    d.specialization
-                FROM appointments a
-                JOIN patients p ON a.patients_id = p.id
-                JOIN doctors d ON a.doctor_id = d.id
-                JOIN users pu ON p.user_id = pu.id
-                JOIN users du ON d.user_id = du.id
-                WHERE ($2 = 'admin')
-                    OR ($2 = 'patient' AND p.user_id = $1)
-                    OR ($@ = 'doctors' AND d.user_id = $1)
-                ORDER BY a.appointments_date DESC
-                        a.appointments_time DESC`,
-                        [userId, role]
-            );
-            return result.rows;
-        },
-        async getById(
-            id: string,
-            userId: string,
-            role: string
-        ) {
-            const result = await pool.query(
-                `SELECT a.*
-                FROM appointments a
-                JOIN patients p ON a.patients_id = p.id
-                JOIN doctors d ON a.doctor_id = d.id
-                WHERE a.id = $1
-                AND (
+            `SELECT
+                a.*,
+                pu.name AS patient_name,
+                du.name AS doctor_name,
+                d.specialization
+             FROM appointments a
+             JOIN patients p
+                ON a.patients_id = p.id
+             JOIN doctors d
+                ON a.doctor_id = d.id
+             JOIN users pu
+                ON p.user_id = pu.id
+             JOIN users du
+                ON d.user_id = du.id
+             WHERE (
+                $2 = 'admin'
+                OR ($2 = 'patient' AND p.user_id = $1)
+                OR ($2 = 'doctor' AND d.user_id = $1)
+             )
+             ORDER BY
+                a.appointments_date DESC,
+                a.appointments_time DESC`,
+            [userId, role]
+        );
+
+        return result.rows;
+    },
+
+    // 3. Get Single Appointment
+    async getById(
+        id: string,
+        userId: string,
+        role: string
+    ) {
+        const result = await pool.query(
+            `SELECT
+                a.*,
+                pu.name AS patient_name,
+                du.name AS doctor_name,
+                d.specialization
+             FROM appointments a
+             JOIN patients p
+                ON a.patients_id = p.id
+             JOIN doctors d
+                ON a.doctor_id = d.id
+             JOIN users pu
+                ON p.user_id = pu.id
+             JOIN users du
+                ON d.user_id = du.id
+             WHERE a.id = $1
+             AND (
                 $3 = 'admin'
-                OR ($3 = 'patient' AND p.use_id = $2)
+                OR ($3 = 'patient' AND p.user_id = $2)
                 OR ($3 = 'doctor' AND d.user_id = $2)
-                )`,
-                [id, userId, role]
-            );
-            return result.rows[0];
-        },
-        async updateStatus(
-            id: string,
-            userId: string,
-            role: string,
-            status: string
-        ) {
-            const result = await pool.query(
-                `UPDATE appointments a
-                SET status = $4,
-                    updated_at = CURRENT_TIMESTAMP
-                    FROM patients p, doctors d
-                    WHERE a.id = $1
-                    AND a.patients_id = p.id
-                    AND a.doctor_id = d.id
-                    AND (
-                        $3 = 'admin'
-                        OR ($3 = 'doctor' AND d.user_id = $2)
-                        OR ($3 = 'patients' AND p.user_id = $2
-                        AND a.status = 'confirmed')
-                        )
-                        RETURNING a.*`,
-                        [id, userId, role, status]
-            );
-            return result.rows[0];
-        },
-    };
+             )`,
+            [id, userId, role]
+        );
+
+        return result.rows[0];
+    },
+
+    // 4. Update Appointment Status
+    async updateStatus(
+        id: string,
+        userId: string,
+        role: string,
+        status: string
+    ) {
+        const result = await pool.query(
+            `UPDATE appointments a
+             SET status = $4,
+                 updated_at = CURRENT_TIMESTAMP
+             FROM patients p, doctors d
+             WHERE a.id = $1
+             AND a.patients_id = p.id
+             AND a.doctor_id = d.id
+
+             AND (
+                $3 = 'admin'
+                OR ($3 = 'doctor' AND d.user_id = $2)
+                OR (
+                    $3 = 'patient'
+                    AND p.user_id = $2
+                    AND $4 = 'cancelled'
+                )
+             )
+
+             AND (
+                (a.status = 'pending'
+                    AND $4 = 'confirmed')
+
+                OR (a.status IN ('pending', 'confirmed')
+                    AND $4 = 'cancelled')
+
+                OR (a.status = 'confirmed'
+                    AND $4 = 'completed')
+             )
+
+             RETURNING a.*`,
+            [id, userId, role, status]
+        );
+
+        return result.rows[0];
+    }
+};

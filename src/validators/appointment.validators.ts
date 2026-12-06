@@ -17,7 +17,7 @@ typeof createAppointmentSchema
 >;
 export const  appointmentIdSchema = z.string().uuid();
 export const appointmentStatusSchema = z.enum([
-    "confimed",
+    "confirmed",
     "cancelled",
-    "Completed"
+    "completed"
 ]);
