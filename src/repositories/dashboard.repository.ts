@@ -9,16 +9,16 @@ export const dashboardRepository = {
             AS total_doctors,
             COUNT(*)::int AS total_appointments,
             COUNT(*) FILTER(
-            WHERE status = 'pending'
+            WHERE status = 'BOOKED'
             )::int AS pending_appointments,
             COUNT(*) FILTER(
-            WHERE status = 'confirmed'
+            WHERE status = 'BOOKED'
             )::int AS confirmed_appointments,
             COUNT(*) FILTER(
-            WHERE status = 'completed'
+            WHERE status = 'COMPLETED'
             )::int AS completed_appointments,
             COUNT(*) FILTER(
-            WHERE status = 'cancelled'
+            WHERE status = 'CANCELLED'
             )::int AS cancelled_appointments
         FROM appointments
     `)
@@ -30,19 +30,19 @@ export const dashboardRepository = {
             COUNT(*)::int AS total_appointments,
             COUNT(*) FILTER(
             WHERE a.appointments_date = CURRENT_DATE
-            AND a.status IN ('pending', 'confirmed')
+            AND a.status IN ('BOOKED')
             )::int AS today_appointments,
             COUNT(*) FILTER(
-            WHERE a.status = 'pending'
+            WHERE a.status = 'BOOKED'
             )::int AS pending_appointments,
             COUNT(*) FILTER(
-            WHERE a.status = 'confirmed'
+            WHERE a.status = 'BOOKED'
             )::int AS confirmed_appointments,
             COUNT(*) FILTER(
-            WHERE a.status = 'completed'
+            WHERE a.status = 'COMPLETED'
             )::int AS completed_appointments,
             COUNT(*) FILTER(
-            WHERE a.status = 'cancelled'
+            WHERE a.status = 'CANCELLED'
             )::int AS cancelled_appointments
             FROM appointments a
             JOIN doctors d ON a.doctor_id = d.id
@@ -56,19 +56,19 @@ export const dashboardRepository = {
                 COUNT(*)::int AS total_appointments,
                 COUNT(*) FILTER(
                 WHERE a.appointments_date >= CURRENT_DATE
-                AND a.status IN ('pending', 'confirmed')
+                AND a.status IN ('BOOKED')
                 )::int AS upcoming_appointments,
                 COUNT(*) FILTER(
-            WHERE a.status = 'pending'
+            WHERE a.status = 'BOOKED'
             )::int AS pending_appointments,
             COUNT(*) FILTER(
-            WHERE a.status = 'confirmed'
+            WHERE a.status = 'BOOKED'
             )::int AS confirmed_appointments,
             COUNT(*) FILTER(
-            WHERE a.status = 'completed'
+            WHERE a.status = 'COMPLETED'
             )::int AS completed_appointments,
             COUNT(*) FILTER(
-            WHERE a.status = 'cancelled'
+            WHERE a.status = 'CANCELLED'
             )::int AS cancelled_appointments
             FROM appointments a
             JOIN patients p ON a.patients_id = p.id

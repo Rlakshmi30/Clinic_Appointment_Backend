@@ -1,10 +1,13 @@
-import { appointmentRepository } from "../repositories/appointment.repository";
-import { CreateAppointmentInput } from "../validators/appointment.validators";
+import { appointmentRepository } from
+    "../repositories/appointment.repository";
+
+import type { CreateAppointmentInput } from
+    "../validators/appointment.validators";
+
 import { AppError } from "../utils/app-error";
 
 export const appointmentService = {
 
-    // 1. Create Appointment
     async createAppointment(
         userId: string,
         data: CreateAppointmentInput
@@ -14,22 +17,25 @@ export const appointmentService = {
             data.doctorId,
             data.date,
             data.time,
-            data.reason
+            data.reason,
+            data.prescriptionIds
         );
     },
 
-    // 2. Get All Appointments
     async getAppointments(
         userId: string,
-        role: string
+        role: string,
+        page = 1,
+        limit = 50
     ) {
         return appointmentRepository.getAll(
             userId,
-            role
+            role,
+            page,
+            limit
         );
     },
 
-    // 3. Get Single Appointment
     async getAppointment(
         id: string,
         userId: string,
@@ -53,31 +59,19 @@ export const appointmentService = {
         return appointment;
     },
 
-    // 4. Update Appointment Status
     async updateAppointmentStatus(
         id: string,
         userId: string,
         role: string,
-        status: string
+        status: string,
+        reason?: string
     ) {
-        await this.getAppointment(id, userId, role);
-
-        const appointment =
-            await appointmentRepository.updateStatus(
-                id,
-                userId,
-                role,
-                status
-            );
-
-        if (!appointment) {
-            throw new AppError(
-                "Invalid appointment status transition",
-                409,
-                "INVALID_STATUS_TRANSITION"
-            );
-        }
-
-        return appointment;
+        return appointmentRepository.updateStatus(
+            id,
+            userId,
+            role,
+            status,
+            reason
+        );
     }
 };

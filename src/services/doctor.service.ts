@@ -1,12 +1,27 @@
+
 import bcrypt from "bcrypt";
-import { createDoctorRecord, getAllDoctors } from "../repositories/doctor.repository" ;
-import { CreateDoctorInput } from "../validators/doctor.validators";
+
+import {
+    createDoctorRecord,
+    getAllDoctors,
+    deactivateDoctor,
+    getSpecializations
+} from "../repositories/doctor.repository";
+
+import type { DoctorFilters } from
+    "../repositories/doctor.repository";
+
+import type { CreateDoctorInput } from
+    "../validators/doctor.validators";
+
 export const createDoctorServices = async (
     data: CreateDoctorInput
 ) => {
-    const passwordHash = await bcrypt.hash(data.password, 12);
+    const passwordHash = await bcrypt.hash(
+        data.password, 12
+    );
 
-    const doctor = await createDoctorRecord({
+    return createDoctorRecord({
         name: data.name,
         email: data.email,
         passwordHash,
@@ -14,11 +29,19 @@ export const createDoctorServices = async (
         licenseNumber: data.licenseNumber,
         consultationFee: data.consultationFee,
         experienceYears: data.experienceYears,
-        bio : data.bio,
+        slotDuration: data.slotDuration,
+        bio: data.bio
     });
-    return doctor;
 };
-export const getAllDoctorsServices = async () => {
-    const doctors = await getAllDoctors();
-    return doctors;
-};     
+
+export const getAllDoctorsServices = async (
+    filters: DoctorFilters = {}
+) => {
+    return getAllDoctors(filters);
+};
+
+export const deactivateDoctorServices =
+    deactivateDoctor;
+
+export const getSpecializationsServices =
+    getSpecializations;
