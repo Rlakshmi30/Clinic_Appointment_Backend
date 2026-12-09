@@ -79,6 +79,7 @@ export const addLeave = async (
     if (result.conflict) {
         res.status(409).json({
             success: false,
+            message: "Cancel conflicting appointments first",
             error: {
                 code: "LEAVE_CONFLICT",
                 message: "Cancel conflicting appointments first",
@@ -109,4 +110,11 @@ export const getLeaves = async (
         );
 
     res.json({ success: true, data });
+};
+
+export const removeLeave = async (req: AuthRequest, res: Response) => {
+    const id = doctorIdSchema.parse(req.params.id);
+    const leaveId = doctorIdSchema.parse(req.params.leaveId);
+    await availabilityRepository.removeLeave(id, leaveId, req.user!.id, req.user!.role);
+    res.json({ success: true, message: "Leave removed successfully" });
 };

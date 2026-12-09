@@ -43,8 +43,8 @@ export class LocalStorage implements FileStorage {
         return filename;
     }
 
-    async read(storagePath: string): Promise<Buffer> {
-        return fs.readFile(resolveFile(storagePath));
+    async read(storagePath: string, signal?: AbortSignal): Promise<Buffer> {
+        return fs.readFile(resolveFile(storagePath), { signal });
     }
 
     async delete(storagePath: string): Promise<void> {

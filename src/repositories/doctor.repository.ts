@@ -48,9 +48,9 @@ export const createDoctorRecord = async (
 
         const userResult = await client.query(
             `INSERT INTO users (
-                name, email, password_hash, role
+                name, email, password_hash, role, must_change_password
              )
-             VALUES ($1, LOWER($2), $3, 'doctor')
+             VALUES ($1, LOWER($2), $3, 'doctor', TRUE)
              RETURNING id, name, email, role`,
             [
                 doctor.name,
@@ -67,13 +67,15 @@ export const createDoctorRecord = async (
                 specialization,
                 specialization_id,
                 license_number,
-                consultation_fee,
+                consultation_fee_paise,
                 experience_years,
                 bio,
                 slot_duration
              )
-             VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
-             RETURNING *`,
+             VALUES ($1,$2,$3,$4,($5::numeric(10,2) * 100)::bigint,$6,$7,$8)
+             RETURNING id, user_id, specialization, specialization_id, license_number,
+                       ROUND(consultation_fee_paise / 100.00, 2) AS consultation_fee,
+                       experience_years, bio, is_active, created_at, updated_at, slot_duration`,
             [
                 user.id,
                 spec.name,
@@ -125,8 +127,8 @@ export const getAllDoctors = async (
 
     const sorting: Record<string, string> = {
         name: "u.name ASC",
-        fee_asc: "d.consultation_fee ASC",
-        fee_desc: "d.consultation_fee DESC",
+        fee_asc: "d.consultation_fee_paise ASC",
+        fee_desc: "d.consultation_fee_paise DESC",
         experience_asc: "d.experience_years ASC",
         experience_desc: "d.experience_years DESC"
     };
@@ -163,7 +165,7 @@ export const getAllDoctors = async (
                 u.email,
                 d.specialization,
                 d.license_number,
-                d.consultation_fee,
+                ROUND(d.consultation_fee_paise / 100.00, 2) AS consultation_fee,
                 d.experience_years,
                 d.bio,
                 d.slot_duration

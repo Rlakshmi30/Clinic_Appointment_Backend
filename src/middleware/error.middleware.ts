@@ -1,4 +1,3 @@
-
 import type {
     Request,
     Response,
@@ -7,7 +6,6 @@ import type {
 
 import { ZodError } from "zod";
 import multer from "multer";
-
 import { AppError } from "../utils/app-error";
 
 export const errorMiddleware = (
@@ -16,30 +14,44 @@ export const errorMiddleware = (
     res: Response,
     next: NextFunction
 ) => {
-
     if (res.headersSent) {
         next(error);
         return;
     }
 
-    if (error instanceof AppError) {
-        res.status(error.statusCode).json({
+    const sendError = (
+        status: number,
+        code: string,
+        message: string,
+        details: unknown = null
+    ) => {
+        res.status(status).json({
             success: false,
-            message: error.message,
+            message,
             error: {
-                code: error.code,
-                message: error.message
+                code,
+                message,
+                details
             }
         });
+    };
+
+    if (error instanceof AppError) {
+        sendError(
+            error.statusCode,
+            error.code,
+            error.message
+        );
         return;
     }
 
     if (error instanceof ZodError) {
-        res.status(400).json({
-            success: false,
-            message: "Validation failed",
-            errors: error.issues
-        });
+        sendError(
+            400,
+            "VALIDATION_ERROR",
+            "Validation failed",
+            error.issues
+        );
         return;
     }
 
@@ -47,13 +59,13 @@ export const errorMiddleware = (
         const tooLarge =
             error.code === "LIMIT_FILE_SIZE";
 
-        res.status(tooLarge ? 413 : 400).json({
-            success: false,
-            message: tooLarge
+        sendError(
+            tooLarge ? 413 : 400,
+            error.code,
+            tooLarge
                 ? "Maximum file size is 5 MB"
-                : "Invalid file upload",
-            code: error.code
-        });
+                : "Invalid file upload"
+        );
         return;
     }
 
@@ -62,10 +74,11 @@ export const errorMiddleware = (
         "status" in error &&
         error.status === 400
     ) {
-        res.status(400).json({
-            success: false,
-            message: "Invalid JSON body"
-        });
+        sendError(
+            400,
+            "INVALID_JSON",
+            "Invalid JSON body"
+        );
         return;
     }
 
@@ -76,11 +89,9 @@ export const errorMiddleware = (
             : "Unknown error"
     );
 
-    res.status(500).json({
-        success: false,
-        message: "An unexpected error occurred",
-        error: {
-            code: "INTERNAL_SERVER_ERROR"
-        }
-    });
+    sendError(
+        500,
+        "INTERNAL_SERVER_ERROR",
+        "An unexpected error occurred"
+    );
 };

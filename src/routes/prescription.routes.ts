@@ -17,6 +17,10 @@ import {
 } from "../controllers/prescription.controller";
 
 const router = Router();
+router.use((_req, res, next) => {
+    res.setHeader("Cache-Control", "private, no-store");
+    next();
+});
 
 const upload = multer({
     storage: multer.memoryStorage(),

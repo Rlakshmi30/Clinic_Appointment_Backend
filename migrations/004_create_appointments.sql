@@ -28,4 +28,4 @@ CREATE TABLE IF NOT EXISTS appointments (
 CREATE INDEX IF NOT EXISTS idx_appointments_patient
 ON appointments(patients_id);
  CREATE INDEX IF NOT EXISTS idx_appointments_doctor_date
- ON appointments(doctor_id, appointments_date)
+ ON appointments(doctor_id, appointments_date);

@@ -14,6 +14,8 @@ import { checkDatabaseConnection } from
 
 import { errorMiddleware } from
     "./middleware/error.middleware";
+import { startPrescriptionWorker } from
+    "./workers/prescription.worker";
 
 const app = express();
 
@@ -50,7 +52,12 @@ const generalLimiter = rateLimit({
     legacyHeaders: false,
     message: {
         success: false,
-        message: "Too many requests. Try again later."
+        message: "Too many requests. Try again later.",
+        error: {
+            code: "RATE_LIMIT_EXCEEDED",
+            message: "Too many requests. Try again later.",
+            details: null
+        }
     }
 });
 
@@ -61,7 +68,12 @@ const loginLimiter = rateLimit({
     legacyHeaders: false,
     message: {
         success: false,
-        message: "Too many login attempts. Try again later."
+        message: "Too many login attempts. Try again later.",
+        error: {
+            code: "RATE_LIMIT_EXCEEDED",
+            message: "Too many login attempts. Try again later.",
+            details: null
+        }
     }
 });
 
@@ -75,7 +87,19 @@ app.use("/api/v1", apiRoutes);
 
 app.get("/health", async (_req, res, next) => {
     try {
-        await checkDatabaseConnection();
+        const databaseConnected = await checkDatabaseConnection();
+
+        if (!databaseConnected) {
+            return res.status(503).json({
+                success: false,
+                message: "Database connection unavailable",
+                error: {
+                    code: "DATABASE_UNAVAILABLE",
+                    message: "Database connection unavailable",
+                    details: null
+                }
+            });
+        }
 
         res.json({
             success: true,
@@ -89,7 +113,12 @@ app.get("/health", async (_req, res, next) => {
 app.use((_req, res) => {
     res.status(404).json({
         success: false,
-        message: "Route not found"
+        message: "Route not found",
+        error: {
+            code: "ROUTE_NOT_FOUND",
+            message: "Route not found",
+            details: null
+        }
     });
 });
 
@@ -99,6 +128,8 @@ app.listen(PORT, "0.0.0.0", () => {
     console.log(
         `ClinicCare API running on port ${PORT}`
     );
+
+    startPrescriptionWorker();
 });
 
 export default app;

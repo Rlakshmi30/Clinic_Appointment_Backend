@@ -1,3 +1,4 @@
+import { appointmentRepository } from "../repositories/appointment.repository";
 
 import type { Response } from "express";
 import type { AuthRequest } from
@@ -9,7 +10,8 @@ import { appointmentService } from
 import {
     createAppointmentSchema,
     appointmentIdSchema,
-    updateAppointmentStatusSchema
+    updateAppointmentStatusSchema,
+    rescheduleSchema
 } from "../validators/appointment.validators";
 
 import { AppError } from "../utils/app-error";
@@ -145,4 +147,10 @@ export const updateAppointmentStatusController = async (
         message: "Appointment status updated successfully",
         data
     });
+};
+
+export const rescheduleAppointment = async (req: AuthRequest, res: Response) => {
+    const id = appointmentIdSchema.parse(req.params.id);
+    const data = await appointmentRepository.reschedule(id, req.user!.id, rescheduleSchema.parse(req.body));
+    res.json({ success: true, message: "Appointment rescheduled", data });
 };

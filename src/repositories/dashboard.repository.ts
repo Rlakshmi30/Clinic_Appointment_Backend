@@ -29,7 +29,8 @@ export const dashboardRepository = {
             SELECT
             COUNT(*)::int AS total_appointments,
             COUNT(*) FILTER(
-            WHERE a.appointments_date = CURRENT_DATE
+            WHERE (a.scheduled_at AT TIME ZONE 'Asia/Kolkata')::date =
+                  (NOW() AT TIME ZONE 'Asia/Kolkata')::date
             AND a.status IN ('BOOKED')
             )::int AS today_appointments,
             COUNT(*) FILTER(
@@ -55,7 +56,7 @@ export const dashboardRepository = {
             SELECT
                 COUNT(*)::int AS total_appointments,
                 COUNT(*) FILTER(
-                WHERE a.appointments_date >= CURRENT_DATE
+                WHERE a.scheduled_at >= date_trunc('day', NOW(), 'Asia/Kolkata')
                 AND a.status IN ('BOOKED')
                 )::int AS upcoming_appointments,
                 COUNT(*) FILTER(

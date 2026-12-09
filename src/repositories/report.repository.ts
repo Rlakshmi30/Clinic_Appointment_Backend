@@ -48,16 +48,17 @@ export const reportRepository = {
                         ) AS no_show_rate,
 
                         COALESCE(
-                            SUM(d.consultation_fee) FILTER (
+                            ROUND(SUM(d.consultation_fee_paise) FILTER (
                                 WHERE a.status = 'COMPLETED'
-                            ), 0
+                            ) / 100.00, 2),
+                            0
                         ) AS estimated_revenue
 
                      FROM appointments a
                      JOIN doctors d ON d.id = a.doctor_id
-                     WHERE a.appointments_date >= $1::date
-                     AND a.appointments_date <
-                         $1::date + INTERVAL '1 month'`,
+                     WHERE a.scheduled_at >= ($1::date::timestamp AT TIME ZONE 'Asia/Kolkata')
+                     AND a.scheduled_at <
+                         (($1::date + INTERVAL '1 month') AT TIME ZONE 'Asia/Kolkata')`,
                     [startDate]
                 ),
 
@@ -87,9 +88,10 @@ export const reportRepository = {
                         )::integer AS no_show,
 
                         COALESCE(
-                            SUM(d.consultation_fee) FILTER (
+                            ROUND(SUM(d.consultation_fee_paise) FILTER (
                                 WHERE a.status = 'COMPLETED'
-                            ), 0
+                            ) / 100.00, 2),
+                            0
                         ) AS estimated_revenue
 
                      FROM doctors d
@@ -97,9 +99,9 @@ export const reportRepository = {
 
                      LEFT JOIN appointments a
                          ON a.doctor_id = d.id
-                         AND a.appointments_date >= $1::date
-                         AND a.appointments_date <
-                             $1::date + INTERVAL '1 month'
+                         AND a.scheduled_at >= ($1::date::timestamp AT TIME ZONE 'Asia/Kolkata')
+                         AND a.scheduled_at <
+                             (($1::date + INTERVAL '1 month') AT TIME ZONE 'Asia/Kolkata')
 
                      GROUP BY d.id, u.name, d.specialization
                      ORDER BY total_appointments DESC`,
@@ -115,9 +117,9 @@ export const reportRepository = {
                      FROM appointments a
                      JOIN doctors d ON d.id = a.doctor_id
 
-                     WHERE a.appointments_date >= $1::date
-                     AND a.appointments_date <
-                         $1::date + INTERVAL '1 month'
+                     WHERE a.scheduled_at >= ($1::date::timestamp AT TIME ZONE 'Asia/Kolkata')
+                     AND a.scheduled_at <
+                         (($1::date + INTERVAL '1 month') AT TIME ZONE 'Asia/Kolkata')
 
                      GROUP BY d.specialization
                      ORDER BY total_appointments DESC

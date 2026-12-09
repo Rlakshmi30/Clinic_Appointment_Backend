@@ -9,7 +9,8 @@ import {
     createAppointmentController,
     getAppointmentsController,
     getAppointmentController,
-    updateAppointmentStatusController
+    updateAppointmentStatusController,
+    rescheduleAppointment
 } from "../controllers/appointment.controller";
 
 const router = Router();
@@ -41,5 +42,7 @@ router.patch(
     authorize("patient", "doctor", "admin"),
     updateAppointmentStatusController
 );
+
+router.patch("/:id/reschedule", authenticate, authorize("patient"), rescheduleAppointment);
 
 export default router;

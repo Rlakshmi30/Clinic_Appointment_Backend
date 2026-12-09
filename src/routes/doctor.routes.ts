@@ -13,7 +13,8 @@ import {
     getFreeSlots,
     setWorkingHours,
     addLeave,
-    getLeaves
+    getLeaves,
+    removeLeave
 } from "../controllers/availability.controller";
 
 import {
@@ -81,5 +82,7 @@ router.get(
     authorize("doctor", "admin"),
     getLeaves
 );
+
+router.delete("/:id/leaves/:leaveId", authenticate, authorize("doctor", "admin"), removeLeave);
 
 export default router;

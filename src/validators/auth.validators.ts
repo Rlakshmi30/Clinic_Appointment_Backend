@@ -35,3 +35,7 @@ export const registerSchema = z.object({
 
 export type LoginInput = z.infer<typeof loginSchema>;
 export type RegisterInput = z.infer<typeof registerSchema>;
+export const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1).max(1024),
+  newPassword: z.string().min(8).refine(value => Buffer.byteLength(value, "utf8") <= 72, "Password must be at most 72 bytes"),
+}).strict();

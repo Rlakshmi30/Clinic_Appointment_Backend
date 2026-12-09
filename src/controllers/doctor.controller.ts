@@ -47,7 +47,12 @@ export const createDoctorController = async (
         res.status(400).json({
             success: false,
             message: "Invalid doctor details",
-            errors: parsed.error.issues
+            errors: parsed.error.issues,
+            error: {
+                code: "VALIDATION_ERROR",
+                message: "Invalid doctor details",
+                details: parsed.error.issues
+            }
         });
         return;
     }

@@ -11,7 +11,7 @@ export const availabilityRepository = {
     async getDoctor(doctorId: string) {
         const result = await pool.query(
             `SELECT d.id, u.name, d.specialization,
-                    d.consultation_fee,
+                    ROUND(d.consultation_fee_paise / 100.00, 2) AS consultation_fee,
                     d.experience_years,
                     d.bio, d.slot_duration
              FROM doctors d
@@ -125,11 +125,14 @@ export const availabilityRepository = {
             }
 
             const conflicts = await client.query(
-                `SELECT id, appointments_date,
-                        appointments_time, status
+                `SELECT id,
+                        (scheduled_at AT TIME ZONE 'Asia/Kolkata')::date AS appointments_date,
+                        (scheduled_at AT TIME ZONE 'Asia/Kolkata')::time AS appointments_time,
+                        status
                  FROM appointments
                  WHERE doctor_id = $1
-                 AND appointments_date BETWEEN $2 AND $3
+                 AND scheduled_at >= ($2::date::timestamp AT TIME ZONE 'Asia/Kolkata')
+                 AND scheduled_at < (($3::date + 1)::timestamp AT TIME ZONE 'Asia/Kolkata')
                  AND status IN ('BOOKED')`,
                 [doctorId, data.startDate, data.endDate]
             );
@@ -199,6 +202,23 @@ export const availabilityRepository = {
         return result.rows;
     },
 
+
+    async removeLeave(doctorId: string, leaveId: string, userId: string, role: string) {
+        const result = await pool.query(
+            `WITH permitted_doctor AS MATERIALIZED (
+                SELECT id FROM doctors
+                WHERE id = $1 AND ($4 = 'admin' OR user_id = $3)
+                FOR UPDATE
+             )
+             DELETE FROM doctor_leaves AS dl
+             USING permitted_doctor
+             WHERE dl.id = $2 AND dl.doctor_id = permitted_doctor.id
+             RETURNING dl.id`,
+            [doctorId, leaveId, userId, role]
+        );
+        if (!result.rowCount) throw new AppError("Leave not found", 404, "NOT_FOUND");
+    },
+
     async getFreeSlots(doctorId: string) {
         await this.getDoctor(doctorId);
 
@@ -213,6 +233,7 @@ export const availabilityRepository = {
                 SELECT
                     cd.day,
                     gs.slot_start,
+                    gs.slot_start AT TIME ZONE 'Asia/Kolkata' AS slot_instant,
                     d.slot_duration
                 FROM clinic_days cd
                 JOIN doctor_working_hours wh
@@ -233,8 +254,7 @@ export const availabilityRepository = {
                 TO_CHAR(cs.slot_start, 'HH24:MI') AS time,
                 cs.slot_duration
              FROM candidate_slots cs
-             WHERE cs.slot_start >
-                   NOW() AT TIME ZONE 'Asia/Kolkata'
+             WHERE cs.slot_instant > NOW()
              AND NOT EXISTS (
                 SELECT 1 FROM doctor_leaves dl
                 WHERE dl.doctor_id = $1
@@ -244,14 +264,12 @@ export const availabilityRepository = {
              AND NOT EXISTS (
                 SELECT 1 FROM appointments a
                 WHERE a.doctor_id = $1
-                AND a.appointments_date = cs.day
                 AND a.status <> 'CANCELLED'
-                AND a.appointments_date + a.appointments_time
-                    < cs.slot_start
+                AND a.scheduled_at
+                    < cs.slot_instant
                       + make_interval(mins => cs.slot_duration)
-                AND a.appointments_date + a.appointments_time
-                    + make_interval(mins => cs.slot_duration)
-                    > cs.slot_start
+                AND a.scheduled_at > cs.slot_instant
+                    - make_interval(mins => cs.slot_duration)
              )
              ORDER BY cs.day, cs.slot_start`,
             [doctorId]

@@ -1,5 +1,6 @@
+import { changePasswordSchema } from "../validators/auth.validators";
 import type { Request, Response, NextFunction } from "express";
-import { loginUser, registerUser, refreshUserToken, logoutUser } from "../services/auth.service";
+import { loginUser, registerUser, refreshUserToken, logoutUser, changeUserPassword } from "../services/auth.service";
 import { env } from "../config/env";
 import { findUserById } from "../repositories/auth.repository";
 import type { AuthRequest } from "../middleware/auth.middleware";
@@ -117,9 +118,12 @@ export const getMe = async (
     const user = await findUserById(req.user.id);
     if (!user) {
       return res.status(404).json({
+        success: false,
+        message: "User not found",
         error: {
           code: "USER_NOT_FOUND",
           message: "User not found",
+          details: null,
         },
       });
     }
@@ -131,3 +135,10 @@ export const getMe = async (
     next(error);
   }
 }
+
+export const changePassword = async (req: AuthRequest, res: Response) => {
+  const { currentPassword, newPassword } = changePasswordSchema.parse(req.body);
+  const session = await changeUserPassword(req.user!.id, req.user!.version, currentPassword, newPassword);
+  setRefreshCookie(res, session.refreshToken);
+  res.json({ success: true, message: "Password updated successfully", data: { user: session.user, accessToken: session.accessToken } });
+};

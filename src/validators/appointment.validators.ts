@@ -37,3 +37,12 @@ export const updateAppointmentStatusSchema = z.object({
         .max(300)
         .optional()
 });
+export const rescheduleSchema = createAppointmentSchema.pick({ date: true, time: true }).extend({
+    currentDate: createAppointmentSchema.shape.date,
+    currentTime: createAppointmentSchema.shape.time,
+}).strict().refine(input => input.date !== input.currentDate || input.time !== input.currentTime, {
+    message: "Choose a different appointment time",
+    path: ["time"],
+});
+
+export type RescheduleInput = z.infer<typeof rescheduleSchema>;

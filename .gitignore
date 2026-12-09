@@ -7,3 +7,10 @@ dist/
 coverage/
 uploads/
 cookies.txt
+/uploads/
+verification/
+cookies*.txt
+*.key
+*.pem
+*.bak
+*.tmp

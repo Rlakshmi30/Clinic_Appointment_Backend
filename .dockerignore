@@ -5,3 +5,12 @@ dist
 .git
 coverage
 uploads/*
+
+.env.*
+!.env.example
+verification/
+cookies*.txt
+**/*.key
+**/*.pem
+**/*.bak
+**/*.tmp
