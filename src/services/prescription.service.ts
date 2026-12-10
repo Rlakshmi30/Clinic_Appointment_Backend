@@ -116,6 +116,11 @@ export const prescriptionService = {
         return { prescription, buffer };
     },
 
+
+    async retry(id: string, userId: string) {
+        return prescriptionRepository.retry(id, userId);
+    },
+
     async remove(id: string, userId: string) {
         const storagePath =
             await prescriptionRepository.remove(

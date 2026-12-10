@@ -148,6 +148,36 @@ export const prescriptionRepository = {
         return result.rows[0];
     },
 
+
+    async retry(id: string, userId: string) {
+        const result = await pool.query(
+            `UPDATE prescriptions pr
+             SET status = 'PENDING',
+                 attempts = 0,
+                 error_message = NULL,
+                 ai_summary = NULL,
+                 updated_at = NOW()
+             FROM patients p
+             WHERE pr.patient_id = p.id
+             AND p.user_id = $2
+             AND pr.id = $1
+             AND pr.status = 'FAILED'
+             RETURNING pr.id, pr.status`,
+            [id, userId]
+        );
+
+        if (!result.rowCount) {
+            await this.getById(id, userId, "patient");
+
+            throw new AppError(
+                "Only failed prescriptions can be retried",
+                409
+            );
+        }
+
+        return result.rows[0];
+    },
+
     async remove(id: string, userId: string) {
         const result = await pool.query(
             `DELETE FROM prescriptions pr

@@ -349,7 +349,26 @@ const patientId = patient.rows[0].id;
             `SELECT ${appointmentFields("a.")},
                     pu.name AS patient_name,
                     du.name AS doctor_name,
-                    d.specialization
+                    d.specialization,
+                    (
+                        a.status = 'BOOKED'
+                        AND a.scheduled_at > statement_timestamp()
+                        AND NOT EXISTS (
+                            SELECT 1
+                            FROM doctor_working_hours wh
+                            WHERE wh.doctor_id = a.doctor_id
+                            AND wh.weekday = EXTRACT(
+                                DOW FROM
+                                (a.scheduled_at AT TIME ZONE 'Asia/Kolkata')
+                            )::integer
+                            AND (a.scheduled_at AT TIME ZONE 'Asia/Kolkata')::time
+                                >= wh.start_time
+                            AND (a.scheduled_at AT TIME ZONE 'Asia/Kolkata')
+                                + make_interval(mins => d.slot_duration)
+                                <= (a.scheduled_at AT TIME ZONE 'Asia/Kolkata')::date
+                                   + wh.end_time
+                        )
+                    ) AS outside_working_hours
              FROM appointments a
              JOIN patients p ON a.patients_id = p.id
              JOIN doctors d ON a.doctor_id = d.id
@@ -377,7 +396,26 @@ const patientId = patient.rows[0].id;
             `SELECT ${appointmentFields("a.")},
                     pu.name AS patient_name,
                     du.name AS doctor_name,
-                    d.specialization
+                    d.specialization,
+                    (
+                        a.status = 'BOOKED'
+                        AND a.scheduled_at > statement_timestamp()
+                        AND NOT EXISTS (
+                            SELECT 1
+                            FROM doctor_working_hours wh
+                            WHERE wh.doctor_id = a.doctor_id
+                            AND wh.weekday = EXTRACT(
+                                DOW FROM
+                                (a.scheduled_at AT TIME ZONE 'Asia/Kolkata')
+                            )::integer
+                            AND (a.scheduled_at AT TIME ZONE 'Asia/Kolkata')::time
+                                >= wh.start_time
+                            AND (a.scheduled_at AT TIME ZONE 'Asia/Kolkata')
+                                + make_interval(mins => d.slot_duration)
+                                <= (a.scheduled_at AT TIME ZONE 'Asia/Kolkata')::date
+                                   + wh.end_time
+                        )
+                    ) AS outside_working_hours
              FROM appointments a
              JOIN patients p ON a.patients_id = p.id
              JOIN doctors d ON a.doctor_id = d.id

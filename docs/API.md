@@ -32,6 +32,16 @@ Send the access token as `Authorization: Bearer <accessToken>`. Login and refres
 | GET `/prescriptions/appointment/:appointmentId` | Patient owner or assigned doctor | Attached prescriptions |
 | POST `/prescriptions/attach/:appointmentId` | Patient owner | `prescriptionId` owned by the patient |
 | DELETE `/prescriptions/:id` | Owner | Remove a stored prescription |
+| POST `/prescriptions/:id/retry` | Patient owner | Requeue a failed analysis; returns HTTP 202 |
 | GET `/reports/monthly` | Admin | `month` in YYYY-MM format |
 
 Appointment dates use YYYY-MM-DD and times use 24-hour HH:mm in IST. Patients can cancel or reschedule a booked visit at least two hours before its start. Bookings are subject to working hours, doctor leave, slot conflicts and patient booking limits. Prescription analysis states are `PENDING`, `PROCESSING`, `DONE` and `FAILED`. An owner can still download a valid original if its AI analysis fails.
+
+## Additional appointment and prescription behavior
+
+Future booked appointments outside the doctor's updated working hours
+include an outside_working_hours flag.
+
+Failed prescription analyses can be retried by their patient owner.
+Only FAILED records are eligible. Retrying does not reset the patient's
+daily analysis quota.

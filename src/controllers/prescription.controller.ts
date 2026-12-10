@@ -173,3 +173,20 @@ export const getAppointmentPrescriptions = async (
         data
     });
 };
+
+export const retryPrescription = async (
+    req: AuthRequest,
+    res: Response
+) => {
+    const id = prescriptionIdSchema.parse(req.params.id);
+
+    const data = await prescriptionService.retry(
+        id, req.user!.id
+    );
+
+    res.status(202).json({
+        success: true,
+        message: "Prescription queued for processing",
+        data
+    });
+};

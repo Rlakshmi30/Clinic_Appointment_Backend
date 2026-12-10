@@ -132,3 +132,22 @@ Execution Time: 0.071 ms
 ```
 
 </details>
+
+## Demo accounts
+
+Example seeded accounts:
+
+| Role | Email |
+| --- | --- |
+| Doctor | demo.doctor1@example.com |
+| Patient | demo.patient1@example.com |
+
+The seed script is located at scripts/seed.ts.
+It requires SEED_PASSWORD with at least 12 characters.
+
+Use a dedicated demo database for seeding.
+Admin accounts must be provisioned separately through
+an authorized setup process.
+
+Passwords are shared privately and are not committed
+to version control.

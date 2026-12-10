@@ -12,6 +12,7 @@ import {
     getPrescription,
     downloadPrescription,
     deletePrescription,
+    retryPrescription,
     attachPrescription,
     getAppointmentPrescriptions
 } from "../controllers/prescription.controller";
@@ -73,6 +74,14 @@ router.get(
     authenticate,
     authorize("patient", "doctor"),
     downloadPrescription
+);
+
+
+router.post(
+    "/:id/retry",
+    authenticate,
+    authorize("patient"),
+    retryPrescription
 );
 
 router.delete(

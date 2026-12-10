@@ -233,6 +233,54 @@ suite("appointment, password and leave API integration (isolated PostgreSQL sche
     "SELECT status, attempts, ai_summary, raw_llm_response, analysis_lease_until FROM prescriptions WHERE id=$1", [id]
   )).rows[0];
 
+
+  it("enforces prescription retry authorization and status rules", async () => {
+    const uploaded = await fixture().expect(201);
+    const id = uploaded.body.data.id;
+    const endpoint = "/prescriptions/" + id + "/retry";
+
+    try {
+      await client.post(endpoint).expect(401);
+
+      await client.post(endpoint)
+        .set("Authorization", bearer(patientToken)).expect(409);
+
+      await applicationPool!.query(
+        "UPDATE prescriptions SET status='FAILED', attempts=2 WHERE id=$1",
+        [id]
+      );
+
+      await client.post(endpoint)
+        .set("Authorization", bearer(otherToken)).expect(404);
+
+      await client.post(endpoint)
+        .set("Authorization", bearer(doctorToken)).expect(403);
+
+      await client.post(endpoint)
+        .set("Authorization", bearer(adminToken)).expect(403);
+
+      expect(await queueState(id)).toMatchObject({
+        status: "FAILED",
+        attempts: 2
+      });
+
+      const responses = await Promise.all([
+        client.post(endpoint).set("Authorization", bearer(patientToken)),
+        client.post(endpoint).set("Authorization", bearer(patientToken))
+      ]);
+
+      expect(responses.map(r => r.status).sort()).toEqual([202, 409]);
+
+      expect(await queueState(id)).toMatchObject({
+        status: "PENDING",
+        attempts: 0
+      });
+    } finally {
+      await client.delete("/prescriptions/" + id)
+        .set("Authorization", bearer(patientToken)).expect(200);
+    }
+  });
+
   it("rejects unauthenticated prescription upload", async () => {
     await client.post("/prescriptions").attach("file", testFile, "test.pdf").expect(401);
   });

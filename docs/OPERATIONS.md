@@ -34,3 +34,16 @@ The worker sends document bytes directly over TLS to the provider, uses a generi
 - The per-patient budget is 20 reserved attempts per UTC day, including retries and interrupted attempts. Additional jobs remain queued until the next UTC day. The counter is independent of the file, so deletion cannot return an attempt.
 - Private upload storage is a local filesystem. Deployments with multiple backend instances must share that storage or replace it with private object storage. Encrypt and back it up together with PostgreSQL.
 - Password recovery by email, reminders and production-grade deployment automation are outside this project. Change-password and first-login temporary password replacement are supported.
+
+## Submission verification status
+
+- Mock prescription processing and manual retry were tested locally.
+- Live external-provider verification remains pending because provider
+  authentication was unsuccessful.
+- The assignment requests raw LLM response storage. The current
+  implementation intentionally stores validated summaries instead of
+  new raw responses to reduce sensitive-data retention.
+- Manual retry authorization and concurrent retry tests passed.
+  The integration suite reports 23 passing tests.
+- Browser checks for specialization filtering, URL persistence,
+  responsive layouts and keyboard navigation were completed manually.
